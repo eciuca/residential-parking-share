@@ -1,2 +1,2 @@
-# residential-parking-share
+# use-my-spot
 Residential complex parking application
