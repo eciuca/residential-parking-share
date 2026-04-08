@@ -61,7 +61,7 @@ function getSheetData(sheetName) {
 function findRow(sheetName, colHeader, value) {
   var data = getSheetData(sheetName);
   for (var i = 0; i < data.length; i++) {
-    if (data[i][colHeader] === value) return data[i];
+    if (String(data[i][colHeader]) === String(value)) return data[i];
   }
   return null;
 }
@@ -254,7 +254,7 @@ function handlePublishAvailability(data) {
     
     // Check overlaps
     var existing = findRows(SHEET_NAMES.AVAILABILITY, function(a) {
-      if (a['spot_id'] !== data.spotId || a['status'] !== 'open') return false;
+      if (String(a['spot_id']) !== String(data.spotId) || a['status'] !== 'open') return false;
       var es = toDatetime(formatDate(a['start_date']), formatTime(a['start_time']));
       var ee = toDatetime(formatDate(a['end_date']), formatTime(a['end_time']));
       return newStart < ee && es < newEnd;
