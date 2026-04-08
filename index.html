@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UseMySpot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0b0b0e;--s1:#121217;--s2:#1b1b22;--s3:#24242d;
+      --bd:#2b2b38;--bd2:#38384a;
+      --t1:#e5e3e0;--t2:#8f8e93;--t3:#5d5c62;
+      --g:#30e074;--a:#eacc44;--r:#ea4444;--b:#44a4ea;
+      --mono:'JetBrains Mono',monospace;--sans:'DM Sans',system-ui,sans-serif;
+      --rad:10px;--rads:6px;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:var(--sans);background:var(--bg);color:var(--t1);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+    .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:rgba(11,11,14,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--bd)}
+    .logo{font-family:var(--mono);font-weight:700;font-size:16px;color:var(--g)}.logo span{color:var(--t3);font-weight:400}
+    .user-pill{font-size:11px;color:var(--t2);background:var(--s2);border:1px solid var(--bd);padding:5px 12px;border-radius:16px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    .nav{display:flex;gap:2px;padding:6px 12px;background:var(--s1);border-bottom:1px solid var(--bd);overflow-x:auto}
+    .nav button{font-family:var(--sans);font-size:13px;font-weight:500;padding:8px 14px;border:none;border-radius:var(--rads);background:transparent;color:var(--t3);cursor:pointer;white-space:nowrap;transition:all .15s}
+    .nav button:hover{color:var(--t2);background:var(--s2)}
+    .nav button.on{color:var(--g);background:var(--s2)}
+
+    .main{padding:16px;max-width:800px;margin:0 auto}
+    .page{display:none}.page.active{display:block}
+
+    .sh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--t3);margin-bottom:10px}
+    .sh-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rad);padding:14px;margin-bottom:10px}
+    .badge{display:inline-block;padding:2px 9px;border-radius:16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+    .badge-open{background:rgba(48,224,116,.12);color:var(--g)}
+    .badge-reserved{background:rgba(234,68,68,.12);color:var(--r)}
+    .badge-confirmed{background:rgba(68,164,234,.12);color:var(--b)}
+    .badge-indoor{background:rgba(68,164,234,.08);color:var(--b)}
+    .badge-outdoor{background:rgba(234,204,68,.08);color:var(--a)}
+    .dur-tag{font-size:11px;color:var(--t3);background:var(--s2);padding:2px 8px;border-radius:10px}
+
+    .btn{font-family:var(--sans);font-size:12px;font-weight:600;padding:7px 16px;border:none;border-radius:var(--rads);cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+    .btn:active{transform:scale(.97)}
+    .btn-p{background:var(--g);color:var(--bg)}.btn-p:hover{background:#3cff80}
+    .btn-s{background:var(--s2);color:var(--t1);border:1px solid var(--bd)}.btn-s:hover{background:var(--s3)}
+    .btn-d{background:rgba(234,68,68,.12);color:var(--r)}.btn-d:hover{background:rgba(234,68,68,.2)}
+    .btn-sm{padding:5px 12px;font-size:11px}
+
+    .spot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:20px}
+    .spot-lbl{font-family:var(--mono);font-size:18px;font-weight:700}
+    .avail-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);font-size:12px;color:var(--t2);gap:6px}
+    .avail-row:first-child{border:none}
+
+    .fg{margin-bottom:14px}
+    .fg label{display:block;font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+    .fi{width:100%;font-family:var(--sans);font-size:14px;padding:9px 12px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--rads);color:var(--t1);outline:none;transition:border-color .15s}
+    .fi:focus{border-color:var(--g)}
+    select.fi{cursor:pointer}
+    .fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .dt-box{background:var(--s3);border-radius:var(--rads);padding:12px;margin-bottom:10px}
+    .dt-box-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);z-index:100;justify-content:center;align-items:center;padding:20px}
+    .modal-bg.open{display:flex}
+    .modal{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rad);padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+    .modal-title{font-size:17px;font-weight:700;margin-bottom:20px}
+    .modal-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+    .summary{background:var(--s3);padding:10px;border-radius:var(--rads);font-size:12px;color:var(--t2);margin-top:8px}
+    .summary strong{color:var(--t1)}
+    .plate-tag{font-family:var(--mono);font-size:12px;background:var(--s2);padding:2px 8px;border-radius:4px}
+    .empty{text-align:center;padding:48px 20px;color:var(--t3)}
+    .empty .icon{font-size:40px;margin-bottom:8px;opacity:.2}
+
+    /* Full-page loading screen */
+    .boot-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .3s}
+    .boot-screen.done{opacity:0;pointer-events:none}
+    .boot-logo{font-family:var(--mono);font-weight:700;font-size:22px;color:var(--g)}
+    .boot-logo span{color:var(--t3);font-weight:400}
+    .boot-status{font-size:12px;color:var(--t3)}
+    .spinner{width:28px;height:28px;border:3px solid var(--bd);border-top-color:var(--g);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .toast-wrap{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+    .toast{padding:10px 18px;border-radius:var(--rads);font-size:13px;font-weight:500;background:var(--s2);pointer-events:auto;max-width:320px;text-align:center;animation:toastIn .25s ease}
+    .toast-success{border:1px solid var(--g);color:var(--g)}
+    .toast-error{border:1px solid var(--r);color:var(--r)}
+    @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:600px){.fr{grid-template-columns:1fr}.main{padding:12px}}
+  </style>
+</head>
+<body>
+
+<!-- Boot screen shown during initial load -->
+<div class="boot-screen" id="bootScreen">
+  <div class="boot-logo">UseMySpot<span>.app</span></div>
+  <div class="spinner"></div>
+  <div class="boot-status" id="bootStatus">Connecting...</div>
+</div>
+
+<div id="appShell" style="display:none">
+  <div class="topbar">
+    <div class="logo">UseMySpot<span>.app</span></div>
+    <div class="user-pill" id="userBadge"></div>
+  </div>
+  <div class="nav">
+    <button class="on" data-page="available">Available</button>
+    <button data-page="myspots">My Spots</button>
+    <button data-page="reservations">Reservations</button>
+  </div>
+  <div class="main">
+    <div class="page active" id="page-available">
+      <div class="sh">Available Spots</div>
+      <div id="availContent"></div>
+    </div>
+    <div class="page" id="page-myspots">
+      <div class="sh-bar">
+        <div class="sh" style="margin:0">My Spots</div>
+        <button class="btn btn-p" onclick="openModal('publishModal',prepPublish)">+ Share</button>
+      </div>
+      <div id="mySpotsContent"></div>
+      <div class="sh" style="margin-top:20px">My Car Plates</div>
+      <div id="platesContent"></div>
+    </div>
+    <div class="page" id="page-reservations">
+      <div class="sh">My Reservations</div>
+      <div id="resContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PUBLISH MODAL -->
+<div class="modal-bg" id="publishModal">
+  <div class="modal">
+    <div class="modal-title">📅 Share Availability</div>
+    <div class="fg"><label>Spot</label><select class="fi" id="pubSpot"><option value="">Select...</option></select></div>
+    <div class="dt-box"><div class="dt-box-label" style="color:var(--g)">From</div>
+      <div class="fr"><div class="fg"><label>Date</label><input type="date" class="fi" id="pubSD"></div><div class="fg"><label>Time</label><input type="time" class="fi" id="pubST" value="09:00"></div></div>
+    </div>
+    <div class="dt-box"><div class="dt-box-label" style="color:var(--r)">Until</div>
+      <div class="fr"><div class="fg"><label>Date</label><input type="date" class="fi" id="pubED"></div><div class="fg"><label>Time</label><input type="time" class="fi" id="pubET" value="17:00"></div></div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-s" onclick="closeModal('publishModal')">Cancel</button>
+      <button class="btn btn-p" id="pubBtn" onclick="submitPublish()">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESERVE MODAL -->
+<div class="modal-bg" id="reserveModal">
+  <div class="modal">
+    <div class="modal-title">🔖 Reserve Spot</div>
+    <div id="resDetails"></div>
+    <div class="fg"><label>Duration</label>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-p" id="btnFull" onclick="setResMode('full')" style="flex:1">Full window</button>
+        <button class="btn btn-s" id="btnPartial" onclick="setResMode('partial')" style="flex:1">Custom range</button>
+      </div>
+    </div>
+    <div id="partialFields" style="display:none">
+      <div class="dt-box"><div class="dt-box-label" style="color:var(--g)">From</div>
+        <div class="fr"><div class="fg"><label>Date</label><input type="date" class="fi" id="resSD"></div><div class="fg"><label>Time</label><input type="time" class="fi" id="resST"></div></div>
+      </div>
+      <div class="dt-box"><div class="dt-box-label" style="color:var(--r)">Until</div>
+        <div class="fr"><div class="fg"><label>Date</label><input type="date" class="fi" id="resED"></div><div class="fg"><label>Time</label><input type="time" class="fi" id="resET"></div></div>
+      </div>
+    </div>
+    <div class="fg"><label>Car Plate</label><div id="plateSelector"></div></div>
+    <div class="summary" id="resSummary"></div>
+    <div class="modal-acts">
+      <button class="btn btn-s" onclick="closeModal('reserveModal')">Cancel</button>
+      <button class="btn btn-p" id="resBtn" onclick="submitReserve()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLATE MODAL -->
+<div class="modal-bg" id="plateModal">
+  <div class="modal">
+    <div class="modal-title">🚗 Add Car Plate</div>
+    <div class="fg"><label>Plate Number</label><input class="fi" id="newPlate" placeholder="e.g. 12-345-67"></div>
+    <div class="fg"><label>Description (optional)</label><input class="fi" id="newPlateLabel" placeholder="e.g. Silver Mazda 3"></div>
+    <div class="modal-acts">
+      <button class="btn btn-s" onclick="closeModal('plateModal')">Cancel</button>
+      <button class="btn btn-p" onclick="submitPlate()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ================================================================
+// CACHED DATA — loaded once at startup, updated after writes
+// ================================================================
+var D = {
+  user: null,
+  avail: [],    // all open availability windows
+  mySpots: [],  // user's owned spots
+  myRes: [],    // user's reservations
+  plates: []    // user's plates
+};
+var currentPage = 'available';
+var resMode = 'full';
+var selectedAvail = null;
+
+// ---- Boot: load everything in parallel ----
+document.addEventListener('DOMContentLoaded', function() {
+  setBoot('Signing in...');
+  gsr('getSessionUser', function(email) {
+    D.user = email;
+    document.getElementById('userBadge').textContent = email || 'Not signed in';
+    setBoot('Loading data...');
+    loadAllData(function() {
+      // Hide boot screen, show app
+      document.getElementById('bootScreen').classList.add('done');
+      document.getElementById('appShell').style.display = '';
+      renderPage();
+      setTimeout(function(){ document.getElementById('bootScreen').remove(); }, 400);
+    });
+  }, function() {
+    D.user = null;
+    document.getElementById('userBadge').textContent = 'Not signed in';
+    document.getElementById('bootScreen').classList.add('done');
+    document.getElementById('appShell').style.display = '';
+  });
+
+  // Nav tabs — instant, no server calls
+  document.querySelectorAll('.nav button').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      currentPage = btn.dataset.page;
+      document.querySelectorAll('.nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.page===currentPage); });
+      document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('active', p.id==='page-'+currentPage); });
+      renderPage();
+    });
+  });
+
+  // Date sync
+  var today = new Date().toISOString().slice(0,10);
+  document.getElementById('pubSD').value = today;
+  document.getElementById('pubED').value = today;
+  document.getElementById('pubSD').addEventListener('change', function() {
+    if (this.value > document.getElementById('pubED').value) document.getElementById('pubED').value = this.value;
+  });
+  document.addEventListener('input', function(e) {
+    if (['resSD','resST','resED','resET'].indexOf(e.target.id) >= 0) updateResSummary();
+  });
+  document.querySelectorAll('.modal-bg').forEach(function(bg) {
+    bg.addEventListener('click', function(e) { if (e.target===bg) bg.classList.remove('open'); });
+  });
+});
+
+function setBoot(msg) { document.getElementById('bootStatus').textContent = msg; }
+
+// ---- Load all data in one batch ----
+function loadAllData(cb) {
+  var done = 0, total = 4;
+  function tick() { done++; if (done >= total && cb) cb(); }
+
+  api('getAvailability', {}, function(r) { D.avail = (r.success && r.availability) ? r.availability : []; tick(); });
+  api('getMySpots', {}, function(r) { D.mySpots = (r.success && r.spots) ? r.spots : []; tick(); });
+  api('getMyReservations', {}, function(r) { D.myRes = (r.success && r.reservations) ? r.reservations : []; tick(); });
+  api('getPlates', {}, function(r) { D.plates = (r.success && r.plates) ? r.plates : []; tick(); });
+}
+
+// ---- Refresh just one dataset after a write ----
+function refreshAvail(cb) { api('getAvailability', {}, function(r) { D.avail = (r.success&&r.availability)?r.availability:[]; if(cb)cb(); }); }
+function refreshMySpots(cb) { api('getMySpots', {}, function(r) { D.mySpots = (r.success&&r.spots)?r.spots:[]; if(cb)cb(); }); }
+function refreshMyRes(cb) { api('getMyReservations', {}, function(r) { D.myRes = (r.success&&r.reservations)?r.reservations:[]; if(cb)cb(); }); }
+function refreshPlates(cb) { api('getPlates', {}, function(r) { D.plates = (r.success&&r.plates)?r.plates:[]; if(cb)cb(); }); }
+
+// ---- Server call helpers ----
+function gsr(fn, ok, fail) {
+  google.script.run.withSuccessHandler(ok).withFailureHandler(fail || function(e){ toast(e.message,'error'); })[fn]();
+}
+function api(action, data, cb) {
+  data = data || {};
+  data.action = action;
+  data.userEmail = D.user;
+  google.script.run.withSuccessHandler(function(r){ cb(r); })
+    .withFailureHandler(function(e){ toast(e.message||'Error','error'); cb({success:false}); })
+    .handleApiRequest(data);
+}
+
+// ================================================================
+// RENDER — pure client-side from cached data, instant
+// ================================================================
+function renderPage() {
+  if (currentPage === 'available') renderAvailable();
+  else if (currentPage === 'myspots') { renderMySpots(); renderPlates(); }
+  else if (currentPage === 'reservations') renderReservations();
+}
+
+// ---- Format helpers ----
+var _today = new Date().toISOString().slice(0,10);
+var _tmrw = new Date(Date.now()+86400000).toISOString().slice(0,10);
+function fD(d) { if(d===_today)return'Today'; if(d===_tmrw)return'Tomorrow'; return new Date(d+'T12:00:00').toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'}); }
+function fR(sd,st,ed,et) { return sd===ed ? fD(sd)+', '+st+' – '+et : fD(sd)+' '+st+' → '+fD(ed)+' '+et; }
+function dur(sd,st,ed,et) { var h=Math.round((new Date(ed+'T'+et)-new Date(sd+'T'+st))/36e5); return h<24?h+'h':Math.round(h/24)===1?'1 day':Math.round(h/24)+' days'; }
+function esc(s) { var d=document.createElement('div'); d.textContent=String(s||''); return d.innerHTML; }
+
+// ---- Available ----
+function renderAvailable() {
+  var c = document.getElementById('availContent');
+  var list = D.avail;
+  if (!list.length) { c.innerHTML = '<div class="empty"><div class="icon">🅿️</div><p>No spots available right now</p></div>'; return; }
+  var h = '';
+  list.forEach(function(a) {
+    var mine = a.createdBy === D.user;
+    var multi = a.startDate !== a.endDate;
+    h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start">';
+    h += '<div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">';
+    h += '<span class="spot-lbl">'+esc(a.spotLabel)+'</span>';
+    h += '<span class="dur-tag">'+dur(a.startDate,a.startTime,a.endDate,a.endTime)+'</span></div>';
+    h += '<div style="font-size:13px;color:var(--t2)">';
+    if(multi) h+='📅 '+fD(a.startDate)+' '+esc(a.startTime)+' <span style="color:var(--t3)">→</span> '+fD(a.endDate)+' '+esc(a.endTime);
+    else h+='📅 '+fD(a.startDate)+' &nbsp;🕐 '+esc(a.startTime)+' – '+esc(a.endTime);
+    h += '</div></div>';
+    h += '<div style="flex-shrink:0;margin-left:10px">';
+    if(mine) h+='<span style="font-size:11px;color:var(--t3)">Your spot</span>';
+    else h+='<button class="btn btn-p" onclick="openReserve(\''+esc(a.availId)+'\',\''+esc(a.spotLabel)+'\',\''+a.startDate+'\',\''+esc(a.startTime)+'\',\''+a.endDate+'\',\''+esc(a.endTime)+'\')">Reserve</button>';
+    h += '</div></div></div>';
+  });
+  c.innerHTML = h;
+}
+
+// ---- My Spots ----
+function renderMySpots() {
+  var c = document.getElementById('mySpotsContent');
+  var spots = D.mySpots;
+  if(!spots.length) { c.innerHTML='<div class="empty"><div class="icon">🅿️</div><p>No spots registered.<br>Ask an admin to add your spots in the sheet.</p></div>'; return; }
+  var h = '<div class="spot-grid">';
+  spots.forEach(function(s) {
+    h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">';
+    h += '<span class="spot-lbl">'+esc(s.label)+'</span>';
+    h += '<span class="badge badge-'+s.type+'">'+s.type+'</span></div>';
+    if(s.availability && s.availability.length) {
+      s.availability.forEach(function(a) {
+        var txt = a.startDate===a.endDate
+          ? fD(a.startDate)+' '+a.startTime+'–'+a.endTime
+          : fD(a.startDate)+' '+a.startTime+' → '+fD(a.endDate)+' '+a.endTime;
+        h+='<div class="avail-row"><span style="flex:1;min-width:0">'+txt+'</span>';
+        h+='<div style="display:flex;gap:5px;align-items:center;flex-shrink:0"><span class="badge badge-'+a.status+'">'+a.status+'</span>';
+        if(a.status==='open') h+='<button class="btn btn-d btn-sm" onclick="cancelAvail(\''+esc(a.availId)+'\')">✕</button>';
+        h+='</div></div>';
+      });
+    } else h+='<div style="color:var(--t3);font-size:12px;margin-top:6px">No availability set</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  c.innerHTML = h;
+}
+
+// ---- Plates ----
+function renderPlates() {
+  var c = document.getElementById('platesContent');
+  var h = '<div class="card">';
+  if(!D.plates.length) h+='<div style="color:var(--t3);font-size:13px">No plates registered</div>';
+  else D.plates.forEach(function(p) {
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)">';
+    h+='<div><span class="plate-tag">'+esc(p.plate)+'</span>';
+    if(p.label) h+='<span style="margin-left:8px;font-size:12px;color:var(--t2)">'+esc(p.label)+'</span>';
+    h+='</div><button class="btn btn-d btn-sm" onclick="removePlate(\''+esc(p.plate)+'\')">✕</button></div>';
+  });
+  h+='<button class="btn btn-s" style="margin-top:10px;font-size:12px" onclick="openModal(\'plateModal\')">+ Add Plate</button></div>';
+  c.innerHTML = h;
+}
+
+// ---- Reservations ----
+function renderReservations() {
+  var c = document.getElementById('resContent');
+  var list = D.myRes;
+  if(!list.length) { c.innerHTML='<div class="empty"><div class="icon">📋</div><p>No active reservations</p></div>'; return; }
+  var h = '';
+  list.forEach(function(r) {
+    var multi = r.startDate!==r.endDate;
+    h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start">';
+    h+='<div><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">';
+    h+='<span class="spot-lbl" style="font-size:16px">'+esc(r.spotLabel)+'</span>';
+    h+='<span class="badge badge-confirmed">confirmed</span></div>';
+    h+='<div style="font-size:13px;color:var(--t2);margin-bottom:4px">';
+    if(multi) h+=fD(r.startDate)+' '+esc(r.startTime)+' → '+fD(r.endDate)+' '+esc(r.endTime);
+    else h+=fD(r.startDate)+' '+esc(r.startTime)+' – '+esc(r.endTime);
+    h+='</div>';
+    h+='<span class="plate-tag">'+esc(r.plate)+'</span>';
+    if(r.plateLabel) h+='<span style="margin-left:6px;font-size:11px;color:var(--t3)">'+esc(r.plateLabel)+'</span>';
+    h+='</div>';
+    h+='<button class="btn btn-d" style="flex-shrink:0;margin-left:10px" onclick="cancelRes(\''+esc(r.reservationId)+'\')">Cancel</button>';
+    h+='</div></div>';
+  });
+  c.innerHTML = h;
+}
+
+// ================================================================
+// ACTIONS — hit server, then refresh cache + re-render
+// ================================================================
+
+// ---- Publish ----
+function prepPublish() {
+  var sel = document.getElementById('pubSpot');
+  sel.innerHTML = '<option value="">Select...</option>';
+  D.mySpots.forEach(function(s) {
+    sel.innerHTML += '<option value="'+esc(s.spotId)+'">'+esc(s.label)+' ('+s.type+')</option>';
+  });
+}
+
+function submitPublish() {
+  var sid=document.getElementById('pubSpot').value;
+  var sd=document.getElementById('pubSD').value, st=document.getElementById('pubST').value;
+  var ed=document.getElementById('pubED').value, et=document.getElementById('pubET').value;
+  if(!sid||!sd||!st||!ed||!et){toast('Fill all fields','error');return;}
+  disableBtn('pubBtn','Publishing...');
+  api('publishAvailability', {spotId:sid,startDate:sd,startTime:st,endDate:ed,endTime:et}, function(r) {
+    enableBtn('pubBtn','Publish');
+    if(r.success) {
+      toast('Availability published!');
+      closeModal('publishModal');
+      refreshAvail(function(){ refreshMySpots(renderPage); });
+    } else toast(r.error,'error');
+  });
+}
+
+// ---- Reserve ----
+function openReserve(aid,label,sd,st,ed,et) {
+  selectedAvail = {availId:aid,spotLabel:label,startDate:sd,startTime:st,endDate:ed,endTime:et};
+  resMode='full';
+  document.getElementById('btnFull').className='btn btn-p';
+  document.getElementById('btnPartial').className='btn btn-s';
+  document.getElementById('partialFields').style.display='none';
+
+  var multi=sd!==ed;
+  var det='<div style="background:var(--s2);padding:14px;border-radius:var(--rads);margin-bottom:14px">';
+  det+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap"><span class="spot-lbl" style="font-size:20px">'+esc(label)+'</span>';
+  det+='<span class="dur-tag">'+dur(sd,st,ed,et)+'</span></div>';
+  det+='<div style="font-size:13px;color:var(--t2)">';
+  if(multi) det+='📅 '+fD(sd)+' '+esc(st)+' → '+fD(ed)+' '+esc(et);
+  else det+='📅 '+fD(sd)+' 🕐 '+esc(st)+' – '+esc(et);
+  det+='</div></div>';
+  document.getElementById('resDetails').innerHTML=det;
+
+  document.getElementById('resSD').value=sd; document.getElementById('resST').value=st;
+  document.getElementById('resED').value=ed; document.getElementById('resET').value=et;
+  document.getElementById('resSD').min=sd; document.getElementById('resSD').max=ed;
+  document.getElementById('resED').min=sd; document.getElementById('resED').max=ed;
+
+  var ph='';
+  if(D.plates.length) {
+    ph+='<select class="fi" id="resPlateSel" style="margin-bottom:6px">';
+    D.plates.forEach(function(p){ ph+='<option value="'+esc(p.plate)+'">'+esc(p.plate)+(p.label?' — '+esc(p.label):'')+'</option>'; });
+    ph+='</select>';
+    ph+='<button style="font-size:11px;color:var(--b);background:none;border:none;cursor:pointer" onclick="toggleCustomPlate()">or enter a different plate</button>';
+    ph+='<input class="fi" id="resPlateCustom" placeholder="e.g. 12-345-67" style="display:none;margin-top:6px">';
+  } else {
+    ph+='<input class="fi" id="resPlateCustom" placeholder="e.g. 12-345-67">';
+  }
+  document.getElementById('plateSelector').innerHTML=ph;
+  updateResSummary();
+  openModal('reserveModal');
+}
+
+function toggleCustomPlate() {
+  var sel=document.getElementById('resPlateSel'), cus=document.getElementById('resPlateCustom');
+  if(sel&&cus){ if(cus.style.display==='none'){cus.style.display='';sel.style.display='none';}else{cus.style.display='none';sel.style.display='';} }
+}
+
+function setResMode(m) {
+  resMode=m;
+  document.getElementById('btnFull').className=m==='full'?'btn btn-p':'btn btn-s';
+  document.getElementById('btnPartial').className=m==='partial'?'btn btn-p':'btn btn-s';
+  document.getElementById('partialFields').style.display=m==='partial'?'':'none';
+  updateResSummary();
+}
+
+function updateResSummary() {
+  if(!selectedAvail)return;
+  var a=selectedAvail;
+  var sd=resMode==='full'?a.startDate:document.getElementById('resSD').value;
+  var st=resMode==='full'?a.startTime:document.getElementById('resST').value;
+  var ed=resMode==='full'?a.endDate:document.getElementById('resED').value;
+  var et=resMode==='full'?a.endTime:document.getElementById('resET').value;
+  var plate=getPlate();
+  var h='Reserving <strong>'+esc(a.spotLabel)+'</strong> ';
+  if(sd===ed) h+='on <strong>'+fD(sd)+'</strong> from <strong>'+esc(st)+'</strong> to <strong>'+esc(et)+'</strong>';
+  else h+='from <strong>'+fD(sd)+' '+esc(st)+'</strong> to <strong>'+fD(ed)+' '+esc(et)+'</strong>';
+  h+=' for plate <strong style="font-family:var(--mono)">'+(plate||'—')+'</strong>';
+  document.getElementById('resSummary').innerHTML=h;
+}
+
+function getPlate() {
+  var sel=document.getElementById('resPlateSel'), cus=document.getElementById('resPlateCustom');
+  if(sel&&sel.style.display!=='none') return sel.value;
+  if(cus) return cus.value.trim();
+  return '';
+}
+
+function submitReserve() {
+  if(!selectedAvail) return;
+  var a=selectedAvail, plate=getPlate();
+  if(!plate){toast('Select or enter a plate','error');return;}
+  var data={availId:a.availId,plate:plate};
+  if(resMode==='partial'){
+    data.startDate=document.getElementById('resSD').value;
+    data.startTime=document.getElementById('resST').value;
+    data.endDate=document.getElementById('resED').value;
+    data.endTime=document.getElementById('resET').value;
+  }
+  var pl=D.plates.find(function(p){return p.plate===plate;});
+  if(pl) data.plateLabel=pl.label;
+
+  disableBtn('resBtn','Reserving...');
+  api('reserveSpot', data, function(r) {
+    enableBtn('resBtn','Confirm');
+    if(r.success){
+      toast(r.message||'Reserved!');
+      closeModal('reserveModal');
+      refreshAvail(function(){ refreshMyRes(renderPage); });
+    } else toast(r.error,'error');
+  });
+}
+
+// ---- Cancel reservation ----
+function cancelRes(resId) {
+  if(!confirm('Cancel this reservation?')) return;
+  api('cancelReservation', {reservationId:resId}, function(r) {
+    if(r.success){ toast('Cancelled'); refreshMyRes(function(){ refreshAvail(renderPage); }); }
+    else toast(r.error,'error');
+  });
+}
+
+// ---- Cancel availability ----
+function cancelAvail(availId) {
+  if(!confirm('Remove this availability?')) return;
+  api('cancelAvailability', {availId:availId}, function(r) {
+    if(r.success){ toast('Removed'); refreshMySpots(function(){ refreshAvail(renderPage); }); }
+    else toast(r.error,'error');
+  });
+}
+
+// ---- Plates ----
+function submitPlate() {
+  var p=document.getElementById('newPlate').value.trim();
+  var l=document.getElementById('newPlateLabel').value.trim();
+  if(!p){toast('Enter a plate','error');return;}
+  api('addPlate', {plate:p,label:l}, function(r) {
+    if(r.success){
+      toast('Plate added');
+      closeModal('plateModal');
+      document.getElementById('newPlate').value='';
+      document.getElementById('newPlateLabel').value='';
+      refreshPlates(renderPage);
+    } else toast(r.error,'error');
+  });
+}
+
+function removePlate(plate) {
+  if(!confirm('Remove plate '+plate+'?')) return;
+  api('removePlate', {plate:plate}, function(r) {
+    if(r.success){ toast('Removed'); refreshPlates(renderPage); }
+    else toast(r.error,'error');
+  });
+}
+
+// ---- UI helpers ----
+function openModal(id,cb) { document.getElementById(id).classList.add('open'); if(cb)cb(); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function toast(msg,type) {
+  var el=document.createElement('div');
+  el.className='toast toast-'+(type||'success');
+  el.textContent=msg;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(function(){el.remove();},3500);
+}
+function disableBtn(id,txt) { var b=document.getElementById(id); b.disabled=true; b.style.opacity='.5'; b.textContent=txt; }
+function enableBtn(id,txt) { var b=document.getElementById(id); b.disabled=false; b.style.opacity='1'; b.textContent=txt; }
+</script>
+</body>
+</html>
